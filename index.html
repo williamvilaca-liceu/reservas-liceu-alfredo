@@ -208,7 +208,8 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
     import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
     import { getFirestore, collection, doc, setDoc, addDoc, updateDoc, onSnapshot, getDocs, getDoc } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
-
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
+    
     const firebaseConfig = {
       apiKey: "AIzaSyCqOoG3G9PsW5obLXdD_TdnOolzXnGyg1U",
       authDomain: "reservas-liceu-alfredo.firebaseapp.com",
@@ -282,14 +283,22 @@
       }
     }
 
+    getRedirectResult(auth).catch((err) => {
+      showLoginError("Erro no retorno do Google: " + err.message);
+    });
+
     document.getElementById("btn-google-login").addEventListener("click", async () => {
+      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
       try {
-        await signInWithPopup(auth, provider);
+        if (isMobile) {
+          await signInWithRedirect(auth, provider);
+        } else {
+          await signInWithPopup(auth, provider);
+        }
       } catch (err) {
         showLoginError("Erro ao conectar com Google: " + err.message);
       }
     });
-
     document.getElementById("btn-logout").addEventListener("click", () => signOut(auth));
 
     function showLoginError(msg) {
