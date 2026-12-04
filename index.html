@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistema de Reservas — EEMTI Liceu Alfredo Almeida Machado</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #f4f7f5; }
+  </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- TELA DE LOGIN INSTITUCIONAL -->
+  <div id="login-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-[#084d27] via-[#0b6e38] to-[#18499e]">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-8 text-center border border-emerald-100">
+      <div class="w-20 h-20 mx-auto mb-4 rounded-full bg-emerald-50 border-2 border-[#0b6e38] flex items-center justify-center shadow-inner">
+        <span class="text-2xl font-extrabold text-[#0b6e38]">LAAM</span>
+      </div>
+      <span class="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold uppercase tracking-wider mb-2">
+        SEDUC-CE • Acesso Institucional
+      </span>
+      <h1 class="text-xl font-extrabold text-slate-900">EEMTI Liceu Alfredo Almeida Machado</h1>
+      <p class="text-xs italic text-emerald-700 font-medium mt-1">"Inclusão e Qualidade na Educação"</p>
+      <p class="text-sm text-slate-500 mt-4 mb-6">
+        Sistema integrado de agendamento de laboratórios, espaços pedagógicos e controle de equipamentos.
+      </p>
+
+      <button id="btn-google-login" class="w-full flex items-center justify-center gap-3 bg-white hover:bg-slate-50 text-slate-800 font-bold py-3.5 px-4 rounded-xl border-2 border-slate-200 hover:border-[#0b6e38] transition shadow-sm cursor-pointer">
+        <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" class="w-5 h-5" alt="Google">
+        <span>Entrar com Conta Google SEDUC</span>
+      </button>
+
+      <p id="login-error" class="hidden mt-4 text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg p-2.5 font-medium"></p>
+      <p class="text-[11px] text-slate-400 mt-5">Restrito a e-mails institucionais (@prof.ce.gov.br)</p>
+    </div>
+  </div>
+
+  <!-- APLICAÇÃO PRINCIPAL -->
+  <div id="app-screen" class="hidden flex-1 flex flex-col">
+    <header class="bg-gradient-to-r from-[#084d27] via-[#0b6e38] to-[#18499e] text-white shadow-lg sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-full bg-white text-[#0b6e38] font-extrabold flex items-center justify-center shadow border-2 border-amber-300 text-sm">
+            LAAM
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-[10px] font-bold uppercase tracking-wider bg-amber-400 text-slate-900 px-2 py-0.5 rounded-full">SEDUC-CE</span>
+              <span id="user-role-badge" class="text-[10px] font-bold uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded-full">Professor</span>
+            </div>
+            <h1 class="text-base sm:text-lg font-extrabold leading-tight">EEMTI Liceu Alfredo Almeida Machado</h1>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <div class="text-right hidden sm:block">
+            <p id="user-name" class="text-xs font-bold text-white"></p>
+            <p id="user-email" class="text-[11px] text-emerald-100"></p>
+          </div>
+          <button id="btn-logout" class="bg-white/15 hover:bg-white/25 text-white text-xs font-semibold px-3 py-2 rounded-lg transition cursor-pointer">
+            Sair
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-black/20 border-t border-white/10">
+        <div class="max-w-7xl mx-auto px-4 flex gap-2 overflow-x-auto py-2 text-xs font-semibold">
+          <button onclick="switchTab('nova-reserva')" id="tab-nova-reserva" class="tab-btn bg-white text-[#0b6e38] px-4 py-1.5 rounded-lg shadow-sm cursor-pointer">
+            + Nova Reserva & Grade
+          </button>
+          <button onclick="switchTab('minhas-reservas')" id="tab-minhas-reservas" class="tab-btn text-white/90 hover:bg-white/10 px-4 py-1.5 rounded-lg cursor-pointer">
+            Minhas Reservas
+          </button>
+          <button onclick="switchTab('admin-gestao')" id="tab-admin-gestao" class="admin-only hidden tab-btn text-amber-200 hover:bg-white/10 px-4 py-1.5 rounded-lg cursor-pointer">
+            🛡️ Painel Gestão (Retiradas & Cadastros)
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-7xl w-full mx-auto px-4 py-6 flex-1 space-y-6">
+      <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-xl border border-slate-700"></div>
+
+      <!-- ABA 1: NOVA RESERVA E GRADE -->
+      <section id="view-nova-reserva" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4 h-fit">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h2 class="font-bold text-slate-800 text-base">Agendar Espaço / Equipamento</h2>
+            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700">Regra: 24h</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Data da Aula</label>
+              <input type="date" id="res-date" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-[#0b6e38] outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Turno</label>
+              <select id="res-shift" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-[#0b6e38] outline-none">
+                <option value="diurno">Diurno (1ª a 10ª Aula)</option>
+                <option value="noturno">Noturno (1ª a 4ª Aula)</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="warning-24h" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs"></div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1.5">Selecione as Aulas Necessárias</label>
+            <div id="slots-container" class="grid grid-cols-2 gap-2"></div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Espaço Pedagógico (Opcional)</label>
+            <select id="res-space" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-[#0b6e38] outline-none">
+              <option value="">-- Nenhum espaço (apenas equipamentos) --</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1.5">Equipamentos & Quantidades (Opcional)</label>
+            <div id="equip-selection-list" class="space-y-2 max-h-56 overflow-y-auto pr-1"></div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Turma / Disciplina / Observação</label>
+            <input type="text" id="res-notes" placeholder="Ex: 2º Ano B - Aula prática de Física" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-[#0b6e38] outline-none" />
+          </div>
+
+          <button id="btn-submit-reserva" class="w-full bg-[#0b6e38] hover:bg-[#084d27] text-white font-bold py-3 rounded-xl shadow transition cursor-pointer">
+            Confirmar Reserva
+          </button>
+        </div>
+
+        <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div>
+              <h2 class="font-bold text-slate-800 text-base">Mapa de Ocupação do Dia</h2>
+              <p class="text-xs text-slate-500">Visualização em tempo real por aula</p>
+            </div>
+            <span class="text-[11px] bg-blue-50 text-blue-700 font-semibold px-2.5 py-1 rounded-lg">● Sincronizado com Firebase</span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                  <th class="p-2.5 font-bold">Aula / Horário</th>
+                  <th class="p-2.5 font-bold">Espaços Reservados</th>
+                  <th class="p-2.5 font-bold">Equipamentos em Uso</th>
+                </tr>
+              </thead>
+              <tbody id="occupancy-table-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ABA 2: MINHAS RESERVAS -->
+      <section id="view-minhas-reservas" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+        <h2 class="font-bold text-slate-800 text-base mb-4">Meus Agendamentos</h2>
+        <div id="my-reservations-list" class="space-y-3"></div>
+      </section>
+
+      <!-- ABA 3: PAINEL ADMINISTRATIVO -->
+      <section id="view-admin-gestao" class="hidden space-y-6">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+          <div class="mb-4">
+            <h2 class="font-bold text-slate-800 text-base">Controle Físico de Retirada e Devolução</h2>
+            <p class="text-xs text-slate-500">Confirme a entrega e a devolução dos materiais aos professores</p>
+          </div>
+          <div id="admin-reservations-list" class="space-y-3"></div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-3">
+            <h3 class="font-bold text-sm text-slate-800">Cadastrar / Gerenciar Espaços</h3>
+            <div class="flex gap-2">
+              <input type="text" id="new-space-name" placeholder="Ex: Lab. de Robótica" class="flex-1 border border-slate-300 rounded-lg px-3 py-1.5 text-xs" />
+              <button onclick="addSpace()" class="bg-[#0b6e38] text-white text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">Adicionar</button>
+            </div>
+            <div id="admin-spaces-list" class="space-y-2 pt-2"></div>
+          </div>
+
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-3">
+            <h3 class="font-bold text-sm text-slate-800">Cadastrar / Estoque Equipamentos</h3>
+            <div class="flex gap-2">
+              <input type="text" id="new-equip-name" placeholder="Ex: Microscópio" class="flex-1 border border-slate-300 rounded-lg px-3 py-1.5 text-xs" />
+              <input type="number" id="new-equip-qty" value="1" min="1" class="w-16 border border-slate-300 rounded-lg px-2 py-1.5 text-xs" />
+              <button onclick="addEquipment()" class="bg-[#18499e] text-white text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">Salvar</button>
+            </div>
+            <div id="admin-equip-list" class="space-y-2 pt-2"></div>
+          </div>
+
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-3">
+            <h3 class="font-bold text-sm text-slate-800">Administradores Autorizados</h3>
+            <p class="text-[11px] text-slate-500">Podem furar a regra de 24h, bloquear espaços e registrar retiradas.</p>
+            <div class="flex gap-2">
+              <input type="email" id="new-admin-email" placeholder="coordenador@prof.ce.gov.br" class="flex-1 border border-slate-300 rounded-lg px-3 py-1.5 text-xs" />
+              <button onclick="addAdminEmail()" class="bg-amber-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">Autorizar</button>
+            </div>
+            <div id="admin-emails-list" class="space-y-1.5 pt-2"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
+    import { getFirestore, collection, doc, setDoc, addDoc, updateDoc, onSnapshot, getDocs, getDoc } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCqOoG3G9PsW5obLXdD_TdnOolzXnGyg1U",
+      authDomain: "reservas-liceu-alfredo.firebaseapp.com",
+      projectId: "reservas-liceu-alfredo",
+      storageBucket: "reservas-liceu-alfredo.firebasestorage.app",
+      messagingSenderId: "792590451487",
+      appId: "1:792590451487:web:400f6498373c0b6444662a"
+    };
+
+    const MASTER_ADMIN = "william.vilaca@prof.ce.gov.br";
+    const ALLOWED_DOMAIN = "@prof.ce.gov.br";
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ hd: "prof.ce.gov.br" });
+
+    const SHIFTS = {
+      diurno: [
+        { id: "D1", label: "1ª Aula (Manhã)", hour: 7 },
+        { id: "D2", label: "2ª Aula (Manhã)", hour: 8 },
+        { id: "D3", label: "3ª Aula (Manhã)", hour: 9 },
+        { id: "D4", label: "4ª Aula (Manhã)", hour: 10 },
+        { id: "D5", label: "5ª Aula (Manhã)", hour: 11 },
+        { id: "D6", label: "6ª Aula (1ª Tarde)", hour: 13 },
+        { id: "D7", label: "7ª Aula (2ª Tarde)", hour: 14 },
+        { id: "D8", label: "8ª Aula (3ª Tarde)", hour: 15 },
+        { id: "D9", label: "9ª Aula (4ª Tarde)", hour: 16 },
+        { id: "D10", label: "10ª Aula (5ª Tarde)", hour: 17 }
+      ],
+      noturno: [
+        { id: "N1", label: "1ª Aula (Noite)", hour: 18 },
+        { id: "N2", label: "2ª Aula (Noite)", hour: 19 },
+        { id: "N3", label: "3ª Aula (Noite)", hour: 20 },
+        { id: "N4", label: "4ª Aula (Noite)", hour: 21 }
+      ]
+    };
+
+    let currentUser = null;
+    let isAdmin = false;
+    let spaces = [];
+    let equipments = [];
+    let reservations = [];
+    let adminEmails = [MASTER_ADMIN];
+
+    async function seedInitialData() {
+      const spacesSnap = await getDocs(collection(db, "spaces"));
+      if (spacesSnap.empty) {
+        for (const name of ["Laboratório de Informática", "Laboratório de Química", "Laboratório de Física", "Sala de Vídeo", "Auditório"]) {
+          await addDoc(collection(db, "spaces"), { name, blocked: false });
+        }
+      }
+      const equipSnap = await getDocs(collection(db, "equipments"));
+      if (equipSnap.empty) {
+        const defaultEquip = [
+          { name: "Data Show", total: 6, blocked: false },
+          { name: "Calculadoras Científicas", total: 35, blocked: false },
+          { name: "Trenas", total: 15, blocked: false },
+          { name: "Jogo de Xadrez", total: 12, blocked: false },
+          { name: "Jogo de Dama", total: 10, blocked: false },
+          { name: "Jogo UNO", total: 10, blocked: false }
+        ];
+        for (const item of defaultEquip) {
+          await addDoc(collection(db, "equipments"), item);
+        }
+      }
+      const configDoc = await getDoc(doc(db, "settings", "admins"));
+      if (!configDoc.exists()) {
+        await setDoc(doc(db, "settings", "admins"), { emails: [MASTER_ADMIN] });
+      }
+    }
+
+    document.getElementById("btn-google-login").addEventListener("click", async () => {
+      try {
+        await signInWithPopup(auth, provider);
+      } catch (err) {
+        showLoginError("Erro ao conectar com Google: " + err.message);
+      }
+    });
+
+    document.getElementById("btn-logout").addEventListener("click", () => signOut(auth));
+
+    function showLoginError(msg) {
+      const el = document.getElementById("login-error");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+    }
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        document.getElementById("login-screen").classList.remove("hidden");
+        document.getElementById("app-screen").classList.add("hidden");
+        return;
+      }
+
+      const email = user.email.toLowerCase();
+      if (!email.endsWith(ALLOWED_DOMAIN) && email !== MASTER_ADMIN) {
+        await signOut(auth);
+        showLoginError("Acesso negado. Utilize seu e-mail institucional (@prof.ce.gov.br).");
+        return;
+      }
+
+      currentUser = user;
+      await seedInitialData();
+
+      document.getElementById("login-screen").classList.add("hidden");
+      document.getElementById("app-screen").classList.remove("hidden");
+      document.getElementById("user-name").textContent = user.displayName || email;
+      document.getElementById("user-email").textContent = email;
+
+      const tomorrow = new Date(Date.now() + 86400000).toISOString().split("T")[0];
+      document.getElementById("res-date").value = tomorrow;
+
+      startRealtimeListeners();
+    });
+
+    function startRealtimeListeners() {
+      onSnapshot(doc(db, "settings", "admins"), (snap) => {
+        if (snap.exists()) {
+          adminEmails = snap.data().emails || [MASTER_ADMIN];
+          if (!adminEmails.includes(MASTER_ADMIN)) adminEmails.push(MASTER_ADMIN);
+        }
+        isAdmin = adminEmails.includes(currentUser.email.toLowerCase());
+        updateRoleUI();
+        renderAdminLists();
+      });
+
+      onSnapshot(collection(db, "spaces"), (snap) => {
+        spaces = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderFormOptions();
+        renderOccupancyGrid();
+        renderAdminLists();
+      });
+
+      onSnapshot(collection(db, "equipments"), (snap) => {
+        equipments = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderFormOptions();
+        renderOccupancyGrid();
+        renderAdminLists();
+      });
+
+      onSnapshot(collection(db, "reservations"), (snap) => {
+        reservations = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderFormOptions();
+        renderOccupancyGrid();
+        renderMyReservations();
+        renderAdminReservations();
+      });
+    }
+
+    function updateRoleUI() {
+      const badge = document.getElementById("user-role-badge");
+      const adminEls = document.querySelectorAll(".admin-only");
+      if (isAdmin) {
+        badge.textContent = "🛡️ Administrador / Gestão";
+        badge.className = "text-[10px] font-bold uppercase tracking-wider bg-amber-400 text-slate-900 px-2 py-0.5 rounded-full";
+        adminEls.forEach(el => el.classList.remove("hidden"));
+      } else {
+        badge.textContent = "👨‍🏫 Professor(a)";
+        adminEls.forEach(el => el.classList.add("hidden"));
+      }
+      check24hRule();
+    }
+
+    function check24hRule() {
+      const dateVal = document.getElementById("res-date").value;
+      const shiftVal = document.getElementById("res-shift").value;
+      const selectedSlots = getSelectedSlots();
+      if (!dateVal) return true;
+
+      const firstSlotObj = SHIFTS[shiftVal].find(s => selectedSlots.includes(s.id)) || SHIFTS[shiftVal][0];
+      const targetDateTime = new Date(`${dateVal}T${String(firstSlotObj.hour).padStart(2, "0")}:00:00`);
+      const diffHours = (targetDateTime - new Date()) / (1000 * 60 * 60);
+
+      const isUnder24h = diffHours < 24;
+      const warnEl = document.getElementById("warning-24h");
+      const btnSubmit = document.getElementById("btn-submit-reserva");
+
+      if (isUnder24h) {
+        warnEl.classList.remove("hidden");
+        if (!isAdmin) {
+          warnEl.innerHTML = "⛔ <strong>Bloqueado (Regra de 24h):</strong> Reservas devem ser feitas com no mínimo 24h de antecedência. Procure a gestão em caso de emergência.";
+          btnSubmit.disabled = true;
+          btnSubmit.classList.add("opacity-50", "cursor-not-allowed");
+          return false;
+        } else {
+          warnEl.innerHTML = "⚠️ <strong>Exceção Administrativa (<24h):</strong> Você está usando permissão de gestão para agendar com menos de 24h.";
+        }
+      } else {
+        warnEl.classList.add("hidden");
+      }
+
+      btnSubmit.disabled = false;
+      btnSubmit.classList.remove("opacity-50", "cursor-not-allowed");
+      return true;
+    }
+
+    function getSelectedSlots() {
+      return Array.from(document.querySelectorAll("input[name='slot-check']:checked")).map(el => el.value);
+    }
+
+    function renderSlots() {
+      const shift = document.getElementById("res-shift").value;
+      const container = document.getElementById("slots-container");
+      container.innerHTML = SHIFTS[shift].map(s => `
+        <label class="flex items-center gap-2 p-2 rounded-xl border border-slate-200 hover:bg-emerald-50/50 cursor-pointer text-xs font-medium">
+          <input type="checkbox" name="slot-check" value="${s.id}" class="accent-[#0b6e38] rounded" onchange="window.onFormChange()" />
+          <span>${s.label}</span>
+        </label>
+      `).join("");
+    }
+
+    function getAvailableQty(equipId, date, slots) {
+      const equip = equipments.find(e => e.id === equipId);
+      if (!equip || equip.blocked) return 0;
+      if (!slots.length) return equip.total;
+
+      let maxUsed = 0;
+      slots.forEach(slotId => {
+        let usedInSlot = 0;
+        reservations.forEach(r => {
+          if (r.date === date && r.status !== "Cancelado" && r.status !== "Devolvido" && r.slots.includes(slotId)) {
+            const found = (r.equipments || []).find(eq => eq.id === equipId);
+            if (found) usedInSlot += found.qty;
+          }
+        });
+        if (usedInSlot > maxUsed) maxUsed = usedInSlot;
+      });
+      return Math.max(0, equip.total - maxUsed);
+    }
+
+    function isSpaceAvailable(spaceId, date, slots) {
+      const sp = spaces.find(s => s.id === spaceId);
+      if (!sp || sp.blocked) return false;
+      return !reservations.some(r =>
+        r.date === date &&
+        r.status !== "Cancelado" &&
+        r.spaceId === spaceId &&
+        r.slots.some(s => slots.includes(s))
+      );
+    }
+
+    function renderFormOptions() {
+      const date = document.getElementById("res-date").value;
+      const slots = getSelectedSlots();
+
+      const spaceSelect = document.getElementById("res-space");
+      const currentVal = spaceSelect.value;
+      spaceSelect.innerHTML = `<option value="">-- Nenhum espaço (apenas equipamentos) --</option>` +
+        spaces.map(sp => {
+          const avail = isSpaceAvailable(sp.id, date, slots);
+          const statusLabel = sp.blocked ? " [MANUTENÇÃO]" : (!avail ? " [OCUPADO]" : " [LIVRE]");
+          return `<option value="${sp.id}" ${(!avail || sp.blocked) ? "disabled" : ""}>${sp.name}${statusLabel}</option>`;
+        }).join("");
+      spaceSelect.value = currentVal;
+
+      const equipList = document.getElementById("equip-selection-list");
+      equipList.innerHTML = equipments.map(eq => {
+        const avail = getAvailableQty(eq.id, date, slots);
+        return `
+          <div class="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 bg-slate-50/50 text-xs">
+            <div>
+              <p class="font-bold text-slate-800">${eq.name}</p>
+              <p class="text-[11px] ${avail > 0 ? "text-emerald-700" : "text-red-600"} font-semibold">
+                ${eq.blocked ? "Em manutenção" : `${avail} disponíveis de ${eq.total}`}
+              </p>
+            </div>
+            <input type="number" data-equip-id="${eq.id}" min="0" max="${avail}" value="0" ${avail === 0 ? "disabled" : ""}
+              class="equip-qty-input w-16 border border-slate-300 rounded-lg px-2 py-1 text-center font-bold bg-white" />
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderOccupancyGrid() {
+      const date = document.getElementById("res-date").value;
+      const shift = document.getElementById("res-shift").value;
+      const tbody = document.getElementById("occupancy-table-body");
+
+      tbody.innerHTML = SHIFTS[shift].map(slot => {
+        const slotRes = reservations.filter(r => r.date === date && r.status !== "Cancelado" && r.slots.includes(slot.id));
+        const spaceBadges = slotRes.filter(r => r.spaceName).map(r =>
+          `<span class="inline-block bg-emerald-100 text-emerald-900 font-semibold px-2 py-0.5 rounded mr-1 mb-1">${r.spaceName} (${r.userName.split(" ")[0]})</span>`
+        ).join("") || `<span class="text-slate-400">Todos livres</span>`;
+
+        const equipBadges = slotRes.flatMap(r => (r.equipments || []).map(eq =>
+          `<span class="inline-block bg-blue-100 text-blue-900 font-semibold px-2 py-0.5 rounded mr-1 mb-1">${eq.qty}x ${eq.name} (${r.userName.split(" ")[0]})</span>`
+        )).join("") || `<span class="text-slate-400">Estoque integral</span>`;
+
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="p-2.5 font-bold text-slate-700 whitespace-nowrap">${slot.label}</td>
+            <td class="p-2.5">${spaceBadges}</td>
+            <td class="p-2.5">${equipBadges}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    document.getElementById("btn-submit-reserva").addEventListener("click", async () => {
+      if (!check24hRule()) return;
+
+      const date = document.getElementById("res-date").value;
+      const shift = document.getElementById("res-shift").value;
+      const slots = getSelectedSlots();
+      const spaceId = document.getElementById("res-space").value;
+      const notes = document.getElementById("res-notes").value.trim();
+
+      if (!date || slots.length === 0) {
+        showToast("Selecione a data e pelo menos uma aula.");
+        return;
+      }
+
+      const selectedEquipments = [];
+      document.querySelectorAll(".equip-qty-input").forEach(input => {
+        const qty = parseInt(input.value, 10);
+        if (qty > 0) {
+          const eq = equipments.find(e => e.id === input.dataset.equipId);
+          selectedEquipments.push({ id: eq.id, name: eq.name, qty });
+        }
+      });
+
+      if (!spaceId && selectedEquipments.length === 0) {
+        showToast("Escolha um espaço ou pelo menos um equipamento.");
+        return;
+      }
+
+      const spaceObj = spaces.find(s => s.id === spaceId);
+      const slotLabels = slots.map(id => SHIFTS[shift].find(s => s.id === id)?.label || id);
+
+      await addDoc(collection(db, "reservations"), {
+        userEmail: currentUser.email.toLowerCase(),
+        userName: currentUser.displayName || currentUser.email,
+        date,
+        shift,
+        slots,
+        slotLabels,
+        spaceId: spaceId || null,
+        spaceName: spaceObj ? spaceObj.name : null,
+        equipments: selectedEquipments,
+        notes,
+        status: "Reservado",
+        createdAt: new Date().toISOString()
+      });
+
+      document.getElementById("res-notes").value = "";
+      renderSlots();
+      renderFormOptions();
+      showToast("✅ Reserva registrada com sucesso!");
+    });
+
+    function renderMyReservations() {
+      const mine = reservations.filter(r => r.userEmail === currentUser.email.toLowerCase());
+      const container = document.getElementById("my-reservations-list");
+      container.innerHTML = mine.length ? mine.map(r => renderReservationCard(r, false)).join("") :
+        `<p class="text-xs text-slate-500">Você ainda não possui reservas registradas.</p>`;
+    }
+
+    function renderAdminReservations() {
+      const container = document.getElementById("admin-reservations-list");
+      const sorted = [...reservations].sort((a, b) => b.date.localeCompare(a.date));
+      container.innerHTML = sorted.length ? sorted.map(r => renderReservationCard(r, true)).join("") :
+        `<p class="text-xs text-slate-500">Nenhuma reserva registrada no sistema.</p>`;
+    }
+
+    function renderReservationCard(r, adminView) {
+      const equipText = (r.equipments || []).map(e => `${e.qty}x ${e.name}`).join(", ");
+      const statusColors = {
+        "Reservado": "bg-blue-100 text-blue-800",
+        "Retirado": "bg-amber-100 text-amber-800",
+        "Devolvido": "bg-emerald-100 text-emerald-800",
+        "Cancelado": "bg-red-100 text-red-800"
+      };
+
+      return `
+        <div class="p-4 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-4">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-sm text-slate-800">${r.date.split("-").reverse().join("/")}</span>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${statusColors[r.status] || "bg-slate-100"}">${r.status}</span>
+              ${adminView ? `<span class="text-xs font-semibold text-slate-600">• Prof. ${r.userName}</span>` : ""}
+            </div>
+            <p class="text-xs text-slate-600"><strong>Aulas:</strong> ${r.slotLabels.join(", ")}</p>
+            ${r.spaceName ? `<p class="text-xs text-emerald-800 font-semibold">🏫 Espaço: ${r.spaceName}</p>` : ""}
+            ${equipText ? `<p class="text-xs text-blue-800 font-semibold">📦 Equipamentos: ${equipText}</p>` : ""}
+            ${r.notes ? `<p class="text-[11px] text-slate-500 italic">"${r.notes}"</p>` : ""}
+          </div>
+
+          <div class="flex gap-2">
+            ${adminView && r.status === "Reservado" && equipText ? `
+              <button onclick="updateResStatus('${r.id}', 'Retirado')" class="bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">
+                Confirmar Retirada
+              </button>` : ""}
+            ${adminView && r.status === "Retirado" ? `
+              <button onclick="updateResStatus('${r.id}', 'Devolvido')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">
+                Confirmar Devolução
+              </button>` : ""}
+            ${r.status === "Reservado" ? `
+              <button onclick="updateResStatus('${r.id}', 'Cancelado')" class="bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">
+                Cancelar
+              </button>` : ""}
+          </div>
+        </div>
+      `;
+    }
+
+    window.updateResStatus = async (id, status) => {
+      await updateDoc(doc(db, "reservations", id), { status });
+      showToast(`Status atualizado para: ${status}`);
+    };
+
+    window.addSpace = async () => {
+      const name = document.getElementById("new-space-name").value.trim();
+      if (!name) return;
+      await addDoc(collection(db, "spaces"), { name, blocked: false });
+      document.getElementById("new-space-name").value = "";
+      showToast("Espaço cadastrado!");
+    };
+
+    window.toggleSpaceBlock = async (id, current) => {
+      await updateDoc(doc(db, "spaces", id), { blocked: !current });
+    };
+
+    window.addEquipment = async () => {
+      const name = document.getElementById("new-equip-name").value.trim();
+      const total = parseInt(document.getElementById("new-equip-qty").value, 10) || 1;
+      if (!name) return;
+      await addDoc(collection(db, "equipments"), { name, total, blocked: false });
+      document.getElementById("new-equip-name").value = "";
+      showToast("Equipamento cadastrado!");
+    };
+
+    window.updateEquipTotal = async (id, delta, current) => {
+      const next = Math.max(0, current + delta);
+      await updateDoc(doc(db, "equipments", id), { total: next });
+    };
+
+    window.addAdminEmail = async () => {
+      const email = document.getElementById("new-admin-email").value.trim().toLowerCase();
+      if (!email || adminEmails.includes(email)) return;
+      const updated = [...adminEmails, email];
+      await setDoc(doc(db, "settings", "admins"), { emails: updated });
+      document.getElementById("new-admin-email").value = "";
+      showToast("Administrador adicionado!");
+    };
+
+    function renderAdminLists() {
+      document.getElementById("admin-spaces-list").innerHTML = spaces.map(s => `
+        <div class="flex items-center justify-between text-xs p-2 rounded-lg bg-slate-50 border border-slate-200">
+          <span class="${s.blocked ? "line-through text-red-600" : "font-semibold"}">${s.name}</span>
+          <button onclick="toggleSpaceBlock('${s.id}', ${s.blocked})" class="text-[11px] font-bold px-2 py-0.5 rounded ${s.blocked ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-700"} cursor-pointer">
+            ${s.blocked ? "Liberar" : "Bloquear"}
+          </button>
+        </div>
+      `).join("");
+
+      document.getElementById("admin-equip-list").innerHTML = equipments.map(e => `
+        <div class="flex items-center justify-between text-xs p-2 rounded-lg bg-slate-50 border border-slate-200">
+          <span class="font-semibold">${e.name} (${e.total})</span>
+          <div class="flex gap-1">
+            <button onclick="updateEquipTotal('${e.id}', -1, ${e.total})" class="px-2 py-0.5 bg-slate-200 rounded font-bold cursor-pointer">-</button>
+            <button onclick="updateEquipTotal('${e.id}', 1, ${e.total})" class="px-2 py-0.5 bg-slate-200 rounded font-bold cursor-pointer">+</button>
+          </div>
+        </div>
+      `).join("");
+
+      document.getElementById("admin-emails-list").innerHTML = adminEmails.map(em => `
+        <div class="text-xs p-2 rounded-lg bg-amber-50 border border-amber-200 font-medium text-amber-900">${em}</div>
+      `).join("");
+    }
+
+    window.switchTab = (tab) => {
+      ["nova-reserva", "minhas-reservas", "admin-gestao"].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle("hidden", t !== tab);
+        const btn = document.getElementById(`tab-${t}`);
+        if (t === tab) {
+          btn.className = "tab-btn bg-white text-[#0b6e38] px-4 py-1.5 rounded-lg shadow-sm cursor-pointer";
+        } else {
+          btn.className = `tab-btn ${t === "admin-gestao" ? "admin-only text-amber-200" : "text-white/90"} hover:bg-white/10 px-4 py-1.5 rounded-lg cursor-pointer ${t === "admin-gestao" && !isAdmin ? "hidden" : ""}`;
+        }
+      });
+    };
+
+    window.onFormChange = () => {
+      check24hRule();
+      renderFormOptions();
+      renderOccupancyGrid();
+    };
+
+    document.getElementById("res-date").addEventListener("change", window.onFormChange);
+    document.getElementById("res-shift").addEventListener("change", () => {
+      renderSlots();
+      window.onFormChange();
+    });
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.remove("hidden");
+      setTimeout(() => t.classList.add("hidden"), 3500);
+    }
+
+    renderSlots();
+  </script>
+</body>
+</html>
