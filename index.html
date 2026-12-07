@@ -286,13 +286,33 @@
       showLoginError("Erro no retorno do Google: " + err.message);
     });
 
-    document.getElementById("btn-google-login").addEventListener("click", async () => {
-    try {
-        await signInWithPopup(auth, provider);
+    const btnLogin = document.getElementById("btn-google-login");
+    const loginText = btnLogin.querySelector("span");
+
+    btnLogin.addEventListener("click", async () => {
+      loginText.textContent = "Conectando com Google...";
+      btnLogin.disabled = true;
+      try {
+        const result = await signInWithPopup(auth, provider);
+        if (result && result.user) {
+          location.reload();
+        }
       } catch (err) {
-        showLoginError("Erro ao conectar com Google: " + err.message);
+        loginText.textContent = "Entrar com Conta Google SEDUC";
+        btnLogin.disabled = false;
+        if (err.code !== "auth/popup-closed-by-user") {
+          showLoginError("Erro ao conectar: " + err.message);
+        }
       }
     });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && auth.currentUser) {
+        document.getElementById("login-screen").classList.add("hidden");
+        document.getElementById("app-screen").classList.remove("hidden");
+      }
+    });
+    
     document.getElementById("btn-logout").addEventListener("click", () => signOut(auth));
 
     function showLoginError(msg) {
