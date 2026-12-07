@@ -211,7 +211,7 @@
     
     const firebaseConfig = {
       apiKey: "AIzaSyCqOoG3G9PsW5obLXdD_TdnOolzXnGyg1U",
-      authDomain: "reservas-liceu-alfredo.firebaseapp.com",
+      authDomain: "reservas-liceu-alfredo.web.app",
       projectId: "reservas-liceu-alfredo",
       storageBucket: "reservas-liceu-alfredo.firebasestorage.app",
       messagingSenderId: "792590451487",
@@ -287,13 +287,8 @@
     });
 
     document.getElementById("btn-google-login").addEventListener("click", async () => {
-      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-      try {
-        if (isMobile) {
-          await signInWithRedirect(auth, provider);
-        } else {
-          await signInWithPopup(auth, provider);
-        }
+    try {
+        await signInWithPopup(auth, provider);
       } catch (err) {
         showLoginError("Erro ao conectar com Google: " + err.message);
       }
